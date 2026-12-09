@@ -1,0 +1,9 @@
+origin,destination,mode,window,trips,p10,p90,raw_bus_ticket_pax_08_11
+Rajouri Garden / Subash Nagar / Tagore Garden (Metro),Govind Puri / Nehru Enclave / Nehru Place (Metro),bus,08-10 weekday,4.0,1.0,13.0,0.0
+Rajouri Garden / Subash Nagar / Tagore Garden (Metro),Govind Puri / Nehru Enclave / Nehru Place (Metro),metro,08-10 weekday,155.0,120.0,178.0,0.0
+Rajouri Garden / Subash Nagar / Tagore Garden (Metro),Govind Puri / Nehru Enclave / Nehru Place (Metro),bus_metro,08-10 weekday,36.0,25.0,48.0,0.0
+Rajouri Garden / Subash Nagar / Tagore Garden (Metro),Govind Puri / Nehru Enclave / Nehru Place (Metro),all,08-10 weekday,199.0,167.0,219.0,0.0
+Govind Puri / Nehru Enclave / Nehru Place (Metro),Rajouri Garden / Subash Nagar / Tagore Garden (Metro),bus,08-10 weekday,2.0,1.0,5.0,0.0
+Govind Puri / Nehru Enclave / Nehru Place (Metro),Rajouri Garden / Subash Nagar / Tagore Garden (Metro),metro,08-10 weekday,28.0,19.0,34.0,0.0
+Govind Puri / Nehru Enclave / Nehru Place (Metro),Rajouri Garden / Subash Nagar / Tagore Garden (Metro),bus_metro,08-10 weekday,14.0,11.0,17.0,0.0
+Govind Puri / Nehru Enclave / Nehru Place (Metro),Rajouri Garden / Subash Nagar / Tagore Garden (Metro),all,08-10 weekday,45.0,37.0,52.0,0.0

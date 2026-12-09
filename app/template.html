@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delhi public-transit OD explorer</title>
+<meta name="claude:search" content="Interactive map of estimated public-transit trips between zones of Delhi, combining scaled bus e-ticket samples and metro gate counts. Pick a day type, time band and mode, click a zone to see where its trips go with uncertainty ranges. Hexagon zones, flow lines and side panels; also called an origin-destination explorer.">
+<style>
+:root{--bg:#f6f7f9;--ink:#1f2933;--mut:#6b7785;--line:#dfe3e8;--card:#fff;--acc:#7A2E8E}
+*{box-sizing:border-box}html,body{margin:0;height:100%;font:13px/1.4 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+#app{display:grid;grid-template-columns:292px 1fr 372px;height:100vh}
+.side{background:var(--card);overflow:auto;padding:14px 14px 20px}
+#left{border-right:1px solid var(--line)}#right{border-left:1px solid var(--line)}
+h1{font-size:16px;margin:0 0 2px}h2{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:16px 0 6px}
+.sub{color:var(--mut);font-size:12px;margin-bottom:8px}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+.seg button{border:1px solid var(--line);background:#fff;border-radius:6px;padding:5px 8px;cursor:pointer;font-size:12px;color:var(--ink)}
+.seg button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.seg.modes button.on[data-v=bus]{background:#D1495B;border-color:#D1495B}.seg.modes button.on[data-v=metro]{background:#2E6F9E;border-color:#2E6F9E}.seg.modes button.on[data-v=bus_metro]{background:#EDAE49;border-color:#EDAE49;color:#222}
+input[type=text]{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:12px}
+.kpi{display:grid;grid-template-columns:1fr 1fr;gap:6px}.kpi div{border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.kpi b{display:block;font-size:15px}.kpi span{color:var(--mut);font-size:11px}
+#stage{position:relative;background:#fbfbfc;overflow:hidden}canvas{display:block;width:100%;height:100%}
+#tip{position:absolute;pointer-events:none;background:#1f2933;color:#fff;padding:6px 8px;border-radius:6px;font-size:12px;display:none;max-width:280px;z-index:5}
+#legend{position:absolute;left:12px;bottom:12px;background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:11px}
+#hud{position:absolute;left:12px;top:10px;background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12px;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:12px}td,th{padding:3px 4px;border-bottom:1px solid #eef0f3;text-align:right}td:first-child,th:first-child{text-align:left}th{color:var(--mut);font-weight:600;font-size:11px}
+.bar{height:6px;border-radius:3px;background:var(--acc);opacity:.75}
+.note{font-size:11px;color:var(--mut);margin-top:6px}.btn{border:1px solid var(--acc);color:var(--acc);background:#fff;border-radius:6px;padding:6px 8px;cursor:pointer;font-size:12px;width:100%;margin-top:4px}
+.btn:hover{background:var(--acc);color:#fff}.pill{display:inline-block;border-radius:10px;padding:1px 7px;font-size:11px;background:#eef0f3;color:#44505c}
+.warn{color:#9a6700}
+</style></head><body>
+<div id="app">
+ <div class="side" id="left">
+  <h1>Delhi public-transit OD explorer</h1>
+  <div class="sub">Bus (scaled e-ticket sample) + metro (gate counts) on 315 H3 res-7 zones. Oct 2026.</div>
+  <h2>Day type</h2><div class="seg" id="dt"></div>
+  <h2>Time band</h2><div class="seg" id="band"></div>
+  <h2>Mode</h2><div class="seg modes" id="mode"></div>
+  <h2>Direction of the selected zone</h2><div class="seg" id="dir"></div>
+  <h2>Find a zone</h2><input type="text" id="search" list="zl" placeholder="type a place or station name…"><datalist id="zl"></datalist>
+  <h2>Network totals (typical day)</h2><div class="kpi" id="kpi"></div>
+  <div class="note">Bus-only trips are bus <i>legs</i> (a bus-to-bus transfer counts twice); metro and bus+metro are whole journeys. Ranges are 10–90 % simulation intervals covering sampling noise, e-ticket coverage, bus-ridership control total, metro-seed and feeder-share assumptions.</div>
+  <h2>Worked example</h2><button class="btn" id="ex">Rajouri Garden → Nehru Place, weekday 08–10</button>
+  <div class="note">Click a zone to see where its trips go (or where they come from). Scroll to zoom, drag to pan.</div>
+ </div>
+ <div id="stage"><canvas id="cv"></canvas><div id="hud"></div><div id="tip"></div><div id="legend"></div></div>
+ <div class="side" id="right"><div id="panel"></div></div>
+</div>
+<script>
+const DATA=/*__DATA__*/null;
+const BL={EARLY_05_08:"05–08 early",AM_PEAK_08_11:"08–11 AM peak",MIDDAY_11_16:"11–16 midday",PM_PEAK_16_20:"16–20 PM peak",EVENING_20_05:"20–05 night",ALL_DAY:"All day",PEAK:"Peak (AM+PM)",OFFPEAK:"Off-peak"};
+const ML={all:"All modes",bus:"Bus only",metro:"Metro only",bus_metro:"Bus + metro"};
+const MC={all:"#7A2E8E",bus:"#D1495B",metro:"#2E6F9E",bus_metro:"#E0A12E"};
+const DL={WEEKDAY:"Weekday (Tue–Thu)",SAT:"Saturday",SUN:"Sunday"};
+const st={pin:null,dt:"WEEKDAY",band:"AM_PEAK_08_11",mode:"all",dir:"out",sel:null,hover:null};
+const Z=DATA.Z,nZ=Z.names.length;
+const lon0=77.15,lat0=28.62,kx=Math.cos(lat0*Math.PI/180);
+const W=(lo,la)=>[(lo-lon0)*kx,-(la-lat0)];
+const polyW=Z.poly.map(p=>p.map(q=>W(q[0],q[1])));
+const cen=Z.lon.map((lo,i)=>W(lo,Z.lat[i]));
+const cv=document.getElementById("cv"),ctx=cv.getContext("2d"),tip=document.getElementById("tip");
+let view={s:1,x:0,y:0},dpr=window.devicePixelRatio||1;
+function fit(){const r=cv.parentElement.getBoundingClientRect();cv.width=r.width*dpr;cv.height=r.height*dpr;
+ let xs=cen.map(c=>c[0]),ys=cen.map(c=>c[1]);const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+ view.s=Math.min(r.width/(x1-x0+.08),r.height/(y1-y0+.08))*.95;view.x=r.width/2-view.s*(x0+x1)/2;view.y=r.height/2-view.s*(y0+y1)/2;}
+const P=(w)=>[w[0]*view.s+view.x,w[1]*view.s+view.y];
+const key=()=>st.dt+"|"+st.band+"|"+st.mode;
+const cur=()=>DATA.D[key()]||{out:[],inn:[],to:Array(nZ).fill(0),td:Array(nZ).fill(0),top:[]};
+const fmt=n=>n<0?"–":n>=1e6?(n/1e6).toFixed(2)+"M":n>=1e4?Math.round(n/100)/10+"k":n>=1e3?(n/1e3).toFixed(1)+"k":String(n);
+const fmtn=n=>Math.round(n).toLocaleString("en-IN");
+function ramp(t){t=Math.max(0,Math.min(1,t));const S=[[247,251,255],[198,219,239],[107,174,214],[33,113,181],[8,48,107]];const f=t*(S.length-1),i=Math.min(S.length-2,Math.floor(f)),u=f-i;
+ return "rgb("+S[i].map((v,k)=>Math.round(v+(S[i+1][k]-v)*u)).join(",")+")";}
+function pct(a,q){const b=a.filter(x=>x>0).sort((x,y)=>x-y);return b.length?b[Math.floor(q*(b.length-1))]:1;}
+function draw(){
+ const w=cv.width/dpr,h=cv.height/dpr;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+ const d=cur(),tot=st.dir==="out"?d.to:d.td,p95=pct(tot,.95);
+ let flows=[];
+ if(st.sel!==null){const L=(st.dir==="out"?d.out:d.inn)[st.sel]||[];for(let i=0;i<L.length;i+=5)flows.push({o:st.dir==="out"?st.sel:L[i],d:st.dir==="out"?L[i]:st.sel,e:L[i+1],lo:L[i+2],hi:L[i+3],n:L[i+4],z:L[i]});}
+ else flows=d.top.slice(0,90).map(r=>({o:r[0],d:r[1],e:r[2],lo:r[3],hi:r[4],n:r[5]}));
+ const fv={};flows.forEach(f=>{fv[f.z!==undefined?f.z:f.d]=f;});
+ const fmax=Math.max(1,...flows.map(f=>f.e));
+ // hexes
+ for(let i=0;i<nZ;i++){const pg=polyW[i].map(P);ctx.beginPath();pg.forEach((q,k)=>k?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.closePath();
+  let fill;
+  if(st.sel!==null){const f=fv[i];fill=i===st.sel?"#fff3b0":f?hexA(MC[st.mode],.18+.6*Math.sqrt(f.e/fmax)):"#f1f3f5";}
+  else fill=tot[i]>0?ramp(Math.sqrt(tot[i]/p95)*.8):"#f4f5f7";
+  ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=i===st.hover?"#111":"#fff";ctx.lineWidth=i===st.hover?2:.8;ctx.stroke();}
+ // metro lines
+ ctx.strokeStyle="rgba(90,100,115,.35)";ctx.lineWidth=1;DATA.L.forEach(l=>{ctx.beginPath();l.forEach((q,k)=>{const p=P(W(q[0],q[1]));k?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]);});ctx.stroke();});
+ ctx.fillStyle="rgba(60,70,85,.55)";DATA.S.lon.forEach((lo,i)=>{const p=P(W(lo,DATA.S.lat[i]));ctx.beginPath();ctx.arc(p[0],p[1],1.6,0,6.3);ctx.fill();});
+ // flows
+ flows.sort((a,b)=>a.e-b.e).forEach(f=>{const a=P(cen[f.o]),b=P(cen[f.d]);const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,dx=b[0]-a[0],dy=b[1]-a[1];
+  const cx=mx-dy*.14,cy=my+dx*.14;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.quadraticCurveTo(cx,cy,b[0],b[1]);
+  ctx.strokeStyle=hexA(MC[st.mode],.55);ctx.lineWidth=.8+9*Math.sqrt(f.e/fmax);ctx.lineCap="round";ctx.stroke();
+  ctx.fillStyle=MC[st.mode];ctx.beginPath();ctx.arc(b[0],b[1],2.5+3*Math.sqrt(f.e/fmax),0,6.3);ctx.fill();});
+ if(st.sel!==null){const c=P(cen[st.sel]);ctx.beginPath();ctx.arc(c[0],c[1],7,0,6.3);ctx.fillStyle="#111";ctx.fill();ctx.strokeStyle="#fff";ctx.lineWidth=2;ctx.stroke();
+  ctx.font="700 12px sans-serif";const t0=short(Z.names[st.sel]);ctx.strokeStyle="#fff";ctx.lineWidth=3.5;ctx.strokeText(t0,c[0]+10,c[1]+4);ctx.fillStyle="#111";ctx.fillText(t0,c[0]+10,c[1]+4);
+  const boxes=[[c[0]+8,c[1]-10,ctx.measureText(t0).width+4,18]];const hit=(b)=>boxes.some(q=>b[0]<q[0]+q[2]&&q[0]<b[0]+b[2]&&b[1]<q[1]+q[3]&&q[1]<b[1]+b[3]);
+  ctx.font="600 11px sans-serif";flows.slice().reverse().forEach(f=>{const z=st.dir==="out"?f.d:f.o,p=P(cen[z]);const t=short(Z.names[z]).split(" / ")[0];const w=ctx.measureText(t).width;
+   for(const [dx,dy] of [[7,-6],[7,14],[-w-7,-6],[-w-7,14]]){const bx=[p[0]+dx-2,p[1]+dy-11,w+4,15];if(!hit(bx)){boxes.push(bx);ctx.fillStyle="#111";ctx.strokeStyle="#fff";ctx.lineWidth=3;ctx.strokeText(t,p[0]+dx,p[1]+dy);ctx.fillText(t,p[0]+dx,p[1]+dy);break;}}});}
+ if(st.pin!==null&&st.sel!==null){const a=P(cen[st.sel]),b=P(cen[st.pin]);ctx.setLineDash([7,5]);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.strokeStyle="#111";ctx.lineWidth=2.5;ctx.stroke();ctx.setLineDash([]);
+  ctx.beginPath();ctx.arc(b[0],b[1],9,0,6.3);ctx.fillStyle="#E0A12E";ctx.fill();ctx.strokeStyle="#111";ctx.lineWidth=2;ctx.stroke();ctx.font="700 12px sans-serif";ctx.strokeStyle="#fff";ctx.lineWidth=3.5;ctx.strokeText("Nehru Place zone",b[0]+12,b[1]+4);ctx.fillStyle="#111";ctx.fillText("Nehru Place zone",b[0]+12,b[1]+4);}
+ legend(p95,flows.length);
+ document.getElementById("hud").textContent=DL[st.dt]+" · "+BL[st.band]+" · "+ML[st.mode]+(st.sel!==null?" · "+(st.dir==="out"?"from ":"to ")+short(Z.names[st.sel]):" · top 90 flows");
+}
+function short(s){return s.replace(" (Metro)","").split(" / ").slice(0,2).join(" / ");}
+function hexA(hex,a){const n=parseInt(hex.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`;}
+function legend(p95,nf){const el=document.getElementById("legend");
+ el.innerHTML=st.sel===null?`<div><b>Zone shading</b>: journeys ${st.dir==="out"?"starting":"ending"} in zone</div><div style="display:flex;align-items:center;gap:6px;margin-top:4px"><span>0</span><div style="width:120px;height:8px;background:linear-gradient(90deg,${ramp(0)},${ramp(.4)},${ramp(.8)})"></div><span>${fmtn(p95)}+</span></div><div style="margin-top:4px;color:#6b7785">lines: top flows (width ∝ journeys/day)</div>`
+ :`<div><b>Highlighted zones</b>: top ${nf} ${st.dir==="out"?"destinations":"origins"}; line width ∝ journeys/day.</div><div style="color:#6b7785">Grey = below the top list (&lt; ~few journeys/day).</div>`;}
+function resize(){fit();draw();}
+window.addEventListener("resize",resize);
+// interaction
+let drag=null;
+cv.addEventListener("mousedown",e=>{drag={x:e.clientX,y:e.clientY,vx:view.x,vy:view.y,m:false};});
+window.addEventListener("mouseup",e=>{if(drag&&!drag.m){const z=pick(e);if(z!==null)select(z);}drag=null;});
+window.addEventListener("mousemove",e=>{const r=cv.getBoundingClientRect();if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>4)drag.m=true;if(drag.m){view.x=drag.vx+dx;view.y=drag.vy+dy;draw();}return;}
+ if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom){tip.style.display="none";return;}
+ const z=pick(e);st.hover=z;draw();if(z===null){tip.style.display="none";return;}
+ const d=cur();let h=`<b>${Z.names[z]}</b><br>starts here: ${fmtn(d.to[z])} · ends here: ${fmtn(d.td[z])} /day<br><span style="color:#c9d1d9">${Z.stops[z]} bus stops</span>`;
+ if(st.sel!==null&&z!==st.sel){const L=(st.dir==="out"?d.out:d.inn)[st.sel]||[];for(let i=0;i<L.length;i+=5)if(L[i]===z){h+=`<br><br>${st.dir==="out"?"from":"to"} ${short(Z.names[st.sel])}: <b>${fmtn(L[i+1])}</b> /day`+(L[i+2]>=0?` (${fmtn(L[i+2])}–${fmtn(L[i+3])})`:"");}}
+ tip.innerHTML=h;tip.style.display="block";tip.style.left=Math.min(e.clientX-r.left+14,r.width-290)+"px";tip.style.top=(e.clientY-r.top+14)+"px";});
+cv.addEventListener("wheel",e=>{e.preventDefault();const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,f=Math.exp(-e.deltaY*.0015);
+ view.x=mx-(mx-view.x)*f;view.y=my-(my-view.y)*f;view.s*=f;draw();},{passive:false});
+function pick(e){const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;let best=null,bd=1e9;
+ for(let i=0;i<nZ;i++){const p=P(cen[i]);const d=(p[0]-mx)**2+(p[1]-my)**2;if(d<bd){bd=d;best=i;}}
+ const rad=Math.hypot(...[0,1].map(k=>P(polyW[best][0])[k]-P(cen[best])[k]));return bd<rad*rad*1.1?best:null;}
+function select(z){st.sel=z;st.pin=null;document.getElementById("search").value=Z.names[z];panel();draw();}
+// controls
+function seg(id,items,key_,fn){const el=document.getElementById(id);el.innerHTML="";items.forEach(([v,l])=>{const b=document.createElement("button");b.textContent=l;b.dataset.v=v;if(st[key_]===v)b.className="on";b.onclick=()=>{st[key_]=v;[...el.children].forEach(c=>c.className=c.dataset.v===v?"on":"");panel();draw();fn&&fn();};el.appendChild(b);});}
+seg("dt",Object.entries(DL),"dt",kpi);seg("band",Object.entries(BL),"band");seg("mode",Object.entries(ML),"mode");seg("dir",[["out","From it"],["in","Into it"]],"dir");
+const zl=document.getElementById("zl");Z.names.forEach((n,i)=>{const o=document.createElement("option");o.value=n;zl.appendChild(o);});
+document.getElementById("search").addEventListener("change",e=>{const i=Z.names.indexOf(e.target.value);if(i>=0)select(i);});
+function kpi(){const s=DATA.SUM[st.dt];document.getElementById("kpi").innerHTML=
+ [["All trips",s.total,s.tp],["Bus only",s.bus,s.bp],["Metro only",s.metro,s.mp],["Bus + metro",s.bm,s.bmp]].map(([l,v,r])=>`<div><b>${(v/1e6).toFixed(2)}M</b><span>${l}<br>${(r[0]/1e6).toFixed(2)}–${(r[1]/1e6).toFixed(2)}M</span></div>`).join("");}
+// right panel
+function panel(){const el=document.getElementById("panel"),d=cur();
+ if(st.sel===null){const rows=d.top.slice(0,12).map(r=>`<tr><td>${short(Z.names[r[0]])} → ${short(Z.names[r[1]])}</td><td>${fmtn(r[2])}</td><td>${r[3]>=0?fmtn(r[3])+"–"+fmtn(r[4]):"–"}</td></tr>`).join("");
+  el.innerHTML=`<h1>Busiest OD pairs</h1><div class="sub">${DL[st.dt]} · ${BL[st.band]} · ${ML[st.mode]}</div><table><tr><th>Pair</th><th>/day</th><th>10–90 %</th></tr>${rows}</table>
+  <div class="note">Click any zone on the map for its flows, mode mix and time profile.</div>${pairBox()}${caveat()}`;wirePair();return;}
+ const L=(st.dir==="out"?d.out:d.inn)[st.sel]||[];let mx=1;for(let i=1;i<L.length;i+=5)mx=Math.max(mx,L[i]);
+ let rows="";for(let i=0;i<L.length;i+=5){rows+=`<tr><td>${short(Z.names[L[i]])}<div class="bar" style="width:${Math.round(100*L[i+1]/mx)}%;background:${MC[st.mode]}"></div></td><td>${fmtn(L[i+1])}</td><td>${L[i+2]>=0?fmtn(L[i+2])+"–"+fmtn(L[i+3]):"–"}</td><td>${L[i+4]}</td></tr>`;}
+ const o=(m,b)=>{const k=st.dt+"|"+b+"|"+m;return DATA.D[k]?(st.dir==="out"?DATA.D[k].to[st.sel]:DATA.D[k].td[st.sel]):0;};
+ const mm=["bus","metro","bus_metro"].map(m=>o(m,st.band)),ms=mm.reduce((a,b)=>a+b,0)||1;
+ el.innerHTML=`<h1>${Z.names[st.sel]}</h1><div class="sub">${DL[st.dt]} · ${BL[st.band]} · ${st.dir==="out"?"journeys starting here":"journeys ending here"}: <b>${fmtn(o("all",st.band))}</b> /day</div>
+ <h2>Mode mix</h2><div style="display:flex;height:14px;border-radius:7px;overflow:hidden">${["bus","metro","bus_metro"].map((m,i)=>`<div style="width:${100*mm[i]/ms}%;background:${MC[m]}"></div>`).join("")}</div>
+ <div class="note">${["bus","metro","bus_metro"].map((m,i)=>`<span style="color:${MC[m]}">■</span> ${ML[m]} ${Math.round(100*mm[i]/ms)} %`).join(" &nbsp; ")}</div>
+ <h2>Top ${st.dir==="out"?"destinations":"origins"} (${ML[st.mode]})</h2><table><tr><th>Zone</th><th>/day</th><th>10–90 %</th><th title="sampled e-ticket passengers behind the cell (all days)">n</th></tr>${rows}</table>
+ <div class="note">n = raw e-ticket passengers sampled for this cell (bus legs). n = 0 means the cell is model-imputed (gravity prior), so treat its range as wide.</div>
+ <h2>Time profile (all modes)</h2><canvas id="prof" width="680" height="200" style="width:100%;height:100px"></canvas>${pairBox()}${caveat()}`;
+ profile();wirePair();}
+function profile(){const c=document.getElementById("prof");if(!c)return;const g=c.getContext("2d");g.clearRect(0,0,680,200);const B=["EARLY_05_08","AM_PEAK_08_11","MIDDAY_11_16","PM_PEAK_16_20","EVENING_20_05"];
+ const vals=B.map(b=>["bus","metro","bus_metro"].map(m=>{const k=st.dt+"|"+b+"|"+m;return DATA.D[k]?(st.dir==="out"?DATA.D[k].to[st.sel]:DATA.D[k].td[st.sel]):0;}));
+ const mxv=Math.max(1,...vals.map(v=>v[0]+v[1]+v[2]));g.font="20px sans-serif";
+ vals.forEach((v,i)=>{let y=160;const x=20+i*132;["bus","metro","bus_metro"].forEach((m,j)=>{const hh=140*v[j]/mxv;g.fillStyle=MC[m];g.fillRect(x,y-hh,100,hh);y-=hh;});g.fillStyle=B[i]===st.band?"#111":"#6b7785";g.fillText(BL[B[i]].split(" ")[0],x,190);});}
+function pairBox(){return `<h2>Pair lookup</h2><input type="text" id="po" list="zl" placeholder="origin zone"><input type="text" id="pd" list="zl" placeholder="destination zone" style="margin-top:4px"><div id="pr" class="note"></div>`;}
+function wirePair(){const po=document.getElementById("po"),pd=document.getElementById("pd");if(!po)return;const go=()=>{const o=Z.names.indexOf(po.value),d=Z.names.indexOf(pd.value);const el=document.getElementById("pr");if(o<0||d<0){el.innerHTML="";return;}
+  let h=`<table><tr><th>${DL[st.dt]}</th>${["bus","metro","bus_metro","all"].map(m=>`<th>${ML[m].replace(" only","")}</th>`).join("")}</tr>`;
+  ["AM_PEAK_08_11","MIDDAY_11_16","PM_PEAK_16_20","ALL_DAY"].forEach(b=>{h+=`<tr><td>${BL[b].split(" ")[0]+(b=="ALL_DAY"?" all day":"")}</td>`;["bus","metro","bus_metro","all"].forEach(m=>{const D=DATA.D[st.dt+"|"+b+"|"+m];let c="<3";if(D){const L=D.out[o]||[];for(let i=0;i<L.length;i+=5)if(L[i]===d)c=fmtn(L[i+1])+(L[i+2]>=0?`<div style="color:#6b7785;font-size:10px">${fmtn(L[i+2])}–${fmtn(L[i+3])}</div>`:"");}h+=`<td>${c}</td>`;});h+="</tr>";});
+  el.innerHTML=h+`</table><div>"&lt;3" = below the stored top-${8} list for the origin (small or not tabulated). Full pair tables are in the Parquet files.</div>`;};
+ po.onchange=go;pd.onchange=go;if(st.sel!==null&&!po.value){po.value=Z.names[st.sel];}}
+function caveat(){return `<h2>Read with care</h2><div class="note warn">E-ticket sample covers ≈2 % of all bus riders and contains almost no free (pink-ticket) trips; the scaling model corrects route and time-of-day coverage with assumptions listed in the technical note. Bus+metro trips are inferred, not observed. Bus tickets are legs, not whole journeys. Metro volumes are gate entries (one per journey), which is why they are about half of DMRC's published “passenger journeys”, a figure that counts each line change again.</div>`;}
+// worked example
+document.getElementById("ex").onclick=()=>{const a=DATA.EX;const oi=Z.names.findIndex(n=>n.startsWith("Rajouri Garden")),di=Z.names.findIndex(n=>n.startsWith("Govind Puri / Nehru"));
+ st.dt="WEEKDAY";st.band="AM_PEAK_08_11";st.mode="all";st.dir="out";seg("dt",Object.entries(DL),"dt",kpi);seg("band",Object.entries(BL),"band");seg("mode",Object.entries(ML),"mode");select(oi);st.pin=di;draw();
+ const rows=a.filter(r=>r.origin.startsWith("Rajouri")).map(r=>`<tr><td>${ML[r.mode]}</td><td>${fmtn(r.trips)}</td><td>${r.p10>=0?fmtn(r.p10)+"–"+fmtn(r.p90):"–"}</td></tr>`).join("");
+ document.getElementById("panel").insertAdjacentHTML("afterbegin",`<div style="border:2px solid ${MC.all};border-radius:10px;padding:8px;margin-bottom:10px"><b>Rajouri Garden zone → Nehru Place zone</b><div class="sub">weekday 08:00–10:00 · journeys</div><table><tr><th>Mode</th><th>trips</th><th>10–90 %</th></tr>${rows}</table><div class="note">Destination zone: ${Z.names[di]}. Bus cell has no sampled tickets in 08–11 (model-imputed), hence the wide range.</div></div>`);};
+fit();kpi();panel();draw();
+</script></body></html>

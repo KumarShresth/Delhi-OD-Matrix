@@ -1,0 +1,232 @@
+{
+ "WEEKDAY_control_total": 4628583.082843611,
+ "WEEKDAY_bus_legs_expanded": 4628583.08284361,
+ "WEEKDAY_bus_only": 3638710.689000297,
+ "WEEKDAY_metro_only": 2397213.5263889846,
+ "WEEKDAY_bus_metro": 916363.9746110155,
+ "WEEKDAY_metro_gate_entries": 3313577.501,
+ "WEEKDAY_metro_od_total": 3313577.501,
+ "WEEKDAY_total_journeys": 6952288.1900002975,
+ "WEEKDAY_total_journeys_p10_p90": [
+  6378932.151198507,
+  7540605.128911721
+ ],
+ "WEEKDAY_bus_only_p10_p90": [
+  3065354.6501985076,
+  4227027.62791172
+ ],
+ "WEEKDAY_metro_only_p10_p90": [
+  2056760.3376585154,
+  2582741.099721182
+ ],
+ "WEEKDAY_bus_metro_p10_p90": [
+  730836.4012788183,
+  1256817.1633414845
+ ],
+ "SAT_control_total": 3621380.1026726407,
+ "SAT_bus_legs_expanded": 3621380.102672641,
+ "SAT_bus_only": 2771534.714211353,
+ "SAT_metro_only": 2065418.0481030764,
+ "SAT_bus_metro": 787687.5708969237,
+ "SAT_metro_gate_entries": 2853105.619,
+ "SAT_metro_od_total": 2853105.619,
+ "SAT_total_journeys": 5624640.333211353,
+ "SAT_total_journeys_p10_p90": [
+  5271252.355848322,
+  5997990.6824990325
+ ],
+ "SAT_bus_only_p10_p90": [
+  2418146.7368483213,
+  3144885.063499032
+ ],
+ "SAT_metro_only_p10_p90": [
+  1815187.90318227,
+  2218517.8883869033
+ ],
+ "SAT_bus_metro_p10_p90": [
+  634587.7306130963,
+  1037917.71581773
+ ],
+ "SUN_control_total": 2222831.462634814,
+ "SUN_bus_legs_expanded": 2222831.462634814,
+ "SUN_bus_only": 1559185.7678181443,
+ "SUN_metro_only": 1652436.3132513028,
+ "SUN_bus_metro": 630736.6827486975,
+ "SUN_metro_gate_entries": 2283172.996,
+ "SUN_metro_od_total": 2283172.9960000003,
+ "SUN_total_journeys": 3842358.7638181443,
+ "SUN_total_journeys_p10_p90": [
+  3608578.485394004,
+  4032161.997999554
+ ],
+ "SUN_bus_only_p10_p90": [
+  1325405.4893940035,
+  1748989.0019995535
+ ],
+ "SUN_metro_only_p10_p90": [
+  1432116.458962737,
+  1751663.1374420638
+ ],
+ "SUN_bus_metro_p10_p90": [
+  531509.8585579364,
+  851056.537037263
+ ],
+ "metro_station_row_fit_error_vs_entries": 2.6185483579489295e-09,
+ "metro_exits_scaled_to_entries_factor": 0.9372544998318066,
+ "metro_zone_level_entries_total": 3313577.501,
+ "split_half_reliability": {
+  "res7_ALL_DAY": {
+   "pairs_nonempty": 13219,
+   "pairs_in_both_halves": 10508,
+   "corr_log": 0.6498153575634151,
+   "corr_top_flows": 0.9935412021749878,
+   "share_flow_in_cells_seen_in_both_halves": 0.9950021037342223
+  },
+  "res7_AM_PEAK_08_11": {
+   "pairs_nonempty": 9746,
+   "pairs_in_both_halves": 7195,
+   "corr_log": 0.5467454560511539,
+   "corr_top_flows": 0.9913325126019373,
+   "share_flow_in_cells_seen_in_both_halves": 0.9871205881114172
+  },
+  "res7_MIDDAY_11_16": {
+   "pairs_nonempty": 8174,
+   "pairs_in_both_halves": 5396,
+   "corr_log": 0.3593460824181556,
+   "corr_top_flows": 0.9671171204211861,
+   "share_flow_in_cells_seen_in_both_halves": 0.9669074638227803
+  },
+  "res8_ALL_DAY": {
+   "pairs_nonempty": 60801,
+   "pairs_in_both_halves": 39285,
+   "corr_log": 0.3627910046099501,
+   "corr_top_flows": 0.988018788557484,
+   "share_flow_in_cells_seen_in_both_halves": 0.964101610909419
+  },
+  "res8_AM_PEAK_08_11": {
+   "pairs_nonempty": 37373,
+   "pairs_in_both_halves": 21686,
+   "corr_log": 0.2328786890956572,
+   "corr_top_flows": 0.9820727256381381,
+   "share_flow_in_cells_seen_in_both_halves": 0.9288095044303416
+  },
+  "res8_MIDDAY_11_16": {
+   "pairs_nonempty": 28700,
+   "pairs_in_both_halves": 13324,
+   "corr_log": -0.018713513271365025,
+   "corr_top_flows": 0.9556932552760076,
+   "share_flow_in_cells_seen_in_both_halves": 0.842351203276444
+  }
+ },
+ "sensitivity": [
+  {
+   "lam_route": 0,
+   "lam_time": 0,
+   "am_peak_share": 0.3461824019399311,
+   "midday_share": 0.14926446499398388,
+   "spearman_vs_base": 0.9843904096466378,
+   "top200_overlap": 0.84
+  },
+  {
+   "lam_route": 0.25,
+   "lam_time": 0,
+   "am_peak_share": 0.3464672701404078,
+   "midday_share": 0.14920789254687725,
+   "spearman_vs_base": 0.9954051627604099,
+   "top200_overlap": 0.91
+  },
+  {
+   "lam_route": 0.5,
+   "lam_time": 0.25,
+   "am_peak_share": 0.3033592682794689,
+   "midday_share": 0.17781699041702112,
+   "spearman_vs_base": 1.0,
+   "top200_overlap": 1.0
+  },
+  {
+   "lam_route": 0.75,
+   "lam_time": 0.5,
+   "am_peak_share": 0.2639618859937218,
+   "midday_share": 0.2083391652501714,
+   "spearman_vs_base": 0.9958264882367556,
+   "top200_overlap": 0.905
+  },
+  {
+   "lam_route": 1.0,
+   "lam_time": 0.5,
+   "am_peak_share": 0.2691073116858382,
+   "midday_share": 0.20753315989627377,
+   "spearman_vs_base": 0.9862008014058126,
+   "top200_overlap": 0.825
+  },
+  {
+   "lam_route": 1.0,
+   "lam_time": 1.0,
+   "am_peak_share": 0.19467381817211316,
+   "midday_share": 0.2733971950287061,
+   "spearman_vs_base": 0.9819925652501719,
+   "top200_overlap": 0.825
+  }
+ ],
+ "bus_only_share_in_unsampled_cells_ALL_DAY": 0.1213962510228157,
+ "bus_only_share_in_unsampled_cells_AM_PEAK_08_11": 0.14671072363853455,
+ "bus_only_share_in_unsampled_cells_MIDDAY_11_16": 0.1773635745048523,
+ "am_peak_all_pairs_with_interval": 25000,
+ "am_peak_all_share_of_trips_with_interval": 0.9804430603981018,
+ "metro_fit_vs_apr2023_seed_corr_log_pairs": 0.9581393917385709,
+ "metro_fit_vs_apr2023_seed_corr_station_attraction": 0.9803996195594208,
+ "corr_bus_alightings_near_station_vs_metro_entries_log": 0.3227665356187498,
+ "stations_with_bus_alightings": 184,
+ "feeder_diag": {
+  "psi_a": 0.31293956827724045,
+  "psi_e": 0.32762298340708806,
+  "EARLY_05_08": {
+   "feeder_alight": 234102.4521673792,
+   "access_to_metro": 49484.066168672696,
+   "metro_entries": 229862.113,
+   "feeder_board": 165452.7780491793,
+   "egress_from_metro": 40431.1359798076,
+   "metro_exits": 229862.113
+  },
+  "AM_PEAK_08_11": {
+   "feeder_alight": 648844.441761558,
+   "access_to_metro": 154999.2874033879,
+   "metro_entries": 867584.9519999997,
+   "feeder_board": 509248.1096264436,
+   "egress_from_metro": 128126.68200097745,
+   "metro_exits": 867584.9519999998
+  },
+  "MIDDAY_11_16": {
+   "feeder_alight": 360609.8102153991,
+   "access_to_metro": 111176.80425453419,
+   "metro_entries": 848932.5779999997,
+   "feeder_board": 320756.28948704194,
+   "egress_from_metro": 100930.74928923292,
+   "metro_exits": 848932.5779999999
+  },
+  "PM_PEAK_16_20": {
+   "feeder_alight": 500535.0634391574,
+   "access_to_metro": 133990.60000633218,
+   "metro_entries": 1074390.915,
+   "feeder_board": 570931.2437054648,
+   "egress_from_metro": 163455.36494345788,
+   "metro_exits": 1074390.9150000003
+  },
+  "EVENING_20_05": {
+   "feeder_alight": 202033.40760347492,
+   "access_to_metro": 47385.86731707306,
+   "metro_entries": 292806.943,
+   "feeder_board": 271321.6465590532,
+   "egress_from_metro": 64092.6929365243,
+   "metro_exits": 292806.94299999997
+  }
+ },
+ "bus_match": {
+  "tickets": 2559899,
+  "match_both_ends": 0.8805011447717274,
+  "match_pax_weighted": 0.8806198127110414,
+  "route_in_gtfs": 0.9823344592892141,
+  "same_zone_h8": 0.004091403970019441,
+  "free_ticket_share": 3.1251232958800328e-06
+ }
+}
