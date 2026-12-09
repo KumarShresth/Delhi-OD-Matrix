@@ -1,0 +1,12 @@
+# raw data is shared under the Delhi Transport Stack terms: not redistributed here
+data/raw/*
+!data/raw/.gitkeep
+cache/
+outputs/*.csv.gz
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.DS_Store
+.venv/
+venv/
+outputs/od_res7_*.csv
